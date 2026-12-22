@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Vilja og glasloftet</title>
-<meta name="claude:search" content="Et lille 2D-platformspil til mobil og computer, hvor heltinden Vilja, alene eller sammen med søsteren Saga, løber, hopper og råber sig gennem otte baner om blandt andet videnskab, sport, kunst, aktivisme og politik, og besejrer bossen Hr. Status Quo. Undervejs knuser hun glasloftet og finder ni skjulte breve om virkelige kvinder i historien. Spillet har pixelgrafik, touch-knapper og tastaturstyring, i stil med klassiske retro-platformspil.">
+<meta name="claude:search" content="Et lille 2D-platformspil til mobil og computer, hvor heltinden Vilja, alene eller sammen med søsteren Saga, løber, hopper og råber sig gennem otte baner om blandt andet videnskab, sport, kunst, aktivisme og politik, og besejrer bossen Hr. Status Quo. Undervejs knuser hun glasloftet og finder 24 skjulte breve om virkelige kvinder i historien. Spillet har pixelgrafik, touch-knapper og tastaturstyring, i stil med klassiske retro-platformspil.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
@@ -600,7 +600,7 @@ function newGame(i){G.score=0;G.sparks=0;G.lives=G.duo?5:3;loadLevel(i);G.mode='
 function mkP(id,x,y){return{id,x,y,w:10,h:15,vx:0,vy:0,face:1,co:0,buf:0,inv:0,cool:0,an:0,onGround:false,pow:0,pj:0,pf:0}}
 function loadLevel(i){
  G.lvl=i;L=LEVELS[i]();BG=makeBg(L.theme);
- document.body.classList.toggle('duo',G.duo);
+ document.body.classList.toggle('duo',G.duo);fit();
  const sx=L.start[0]*T+3,sy=L.start[1]*T+1;
  PL=[mkP(0,sx,sy)];if(G.duo)PL.push(mkP(1,sx+16,sy));
  IN.forEach(I=>{I.l=I.r=I.j=I.f=0});
