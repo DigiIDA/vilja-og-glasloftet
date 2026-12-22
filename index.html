@@ -583,13 +583,18 @@ function title(){
   <div class="seg" role="group" aria-label="Antal spillere"><button type="button" class="segb" id="mSolo">Alene</button><button type="button" class="segb" id="mDuo">To søstre</button></div>
   <p id="duoHelp" class="help"></p>
   <small>Find den lyserøde stjerne for at kunne råbe. ${NL} breve er gemt undervejs (${G.letters.size}/${NL} fundet).</small>`,
-  [...(n>0?[{t:`Fortsæt fra bane ${n+1}`,f:()=>newGame(n)}]:[]),{t:n>0?'Start forfra':'Start spillet',alt:n>0,f:()=>newGame(0)}]);
+  [...(n>0?[{t:`Fortsæt fra bane ${n+1}`,f:()=>newGame(n)}]:[]),{t:n>0?'Start forfra':'Start spillet',alt:n>0,f:()=>newGame(0)},...(n>0||G.letters.size?[{t:'Slet al historik',alt:1,f:askReset}]:[])]);
  const seg=()=>{$('mSolo').setAttribute('aria-pressed',!G.duo);$('mDuo').setAttribute('aria-pressed',G.duo);
   $('duoHelp').textContent=G.duo?(isTouch()?'Hold telefonen eller tabletten mellem jer. Vilja (gul) styrer knapperne til venstre, Saga (turkis) dem til højre. I kan stå på hinandens hoveder for at nå højere op.'
    :'Vilja: A D, hop W, råb S. Saga: ← →, hop ↑, råb ↓. I kan stå på hinandens hoveder for at nå højere op.')
    :(isTouch()?'Løb med ◀ ▶. Hold HOP inde for at hoppe højere.':'Løb med ← →. Hold ↑ eller mellemrum inde for at hoppe højere. Råb med X.')};
  $('mSolo').onclick=()=>{G.duo=false;seg();save()};$('mDuo').onclick=()=>{G.duo=true;seg();save()};seg();
 }
+function askReset(){
+ ov(`<h2>Slet al historik?</h2><p>Alle fundne breve (${G.letters.size}/${NL}) og de baner, du har nået, bliver slettet. Det kan ikke fortrydes.</p>`,
+  [{t:'Behold',f:title},{t:'Ja, slet alt',alt:1,f:resetAll}]);
+}
+function resetAll(){G.letters.clear();G.maxLvl=0;G.score=0;G.sparks=0;powerTold=false;save();gallery();title()}
 function newGame(i){G.score=0;G.sparks=0;G.lives=G.duo?5:3;loadLevel(i);G.mode='play';
  if(G.duo&&i===0)L.signs[0].txt='Velkommen, Vilja og Saga! Søstre løfter hinanden: hop op på din søsters hoved for at nå højere op. Hop oven på dem, der siger nej.'}
 function mkP(id,x,y){return{id,x,y,w:10,h:15,vx:0,vy:0,face:1,co:0,buf:0,inv:0,cool:0,an:0,onGround:false,pow:0,pj:0,pf:0}}
