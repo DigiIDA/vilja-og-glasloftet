@@ -339,9 +339,12 @@ function save(){try{localStorage.setItem('vilja-save',JSON.stringify({letters:[.
 
 /* ---------- audio ---------- */
 let AC=null;
+function wake(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running'&&!document.hidden)AC.resume()}catch(e){}}
+for(const n of ['click','touchend','keydown'])addEventListener(n,wake,{passive:true});
+document.addEventListener('visibilitychange',()=>{if(AC){if(document.hidden)AC.suspend();else AC.resume()}});
 function beep(f,d,type='square',v=.05,to){
  if(G.muted)return;
- try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ try{wake();
   const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);
   if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
   o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}
@@ -351,6 +354,86 @@ const SFX={jump:()=>beep(330,.15,'square',.04,660),coin:()=>{beep(988,.06,'squar
  power:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.12,'square',.04),i*70)),
  brk:()=>beep(1200,.12,'triangle',.04,300),letter:()=>[784,988,1175,1568].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.06),i*90)),
  boss:()=>beep(160,.25,'sawtooth',.06,60),win:()=>[523,659,784,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.18,'square',.04),i*120))};
+
+/* ---------- music: original, soft piano meets 8-bit ---------- */
+// ch: four bars of [bass, chord tones]; pno/chip: four bars of eighth notes. All in semitones from key.
+const SONGS={
+ title:{key:62,bpm:80,ch:[[5,[9,12,16]],[0,[7,11,16]],[9,[12,16,19]],[7,[9,14,19]]],
+  pno:'16 . . 19 . . 12 . | 14 . . . 11 . . . | 12 . . 16 . . 7 . | 9 . . . . . 14 .',
+  chip:'. . 24 . 23 . 19 . | . . . . 16 . 19 . | . . 24 . 26 . 19 . | 21 . . . . . . .'},
+ city:{key:60,bpm:100,ch:[[0,[7,11,16]],[9,[7,12,16]],[5,[9,12,19]],[7,[9,14,17]]],
+  pno:'7 . 16 . . 14 . . | 12 . . . 7 . . . | 9 . 19 . . 16 . . | 14 . . 12 . . 11 .',
+  chip:'19 . 16 19 . 23 . . | 21 . 19 . 16 . . . | 24 . 21 24 . 19 . 16 | 17 . 14 . 19 . . .'},
+ lab:{key:57,bpm:88,ch:[[0,[3,7,14]],[5,[9,12,15]],[10,[14,17,21]],[3,[7,10,14]]],
+  pno:'14 . . . 15 . 10 . | . . 12 . . . 9 . | 17 . . . 14 . . 12 | 10 . . . . . 7 .',
+  chip:'19 . . 22 . . 26 . | 24 . . . 21 . . . | 22 . . 21 . . 17 . | 19 . . . 14 . . .'},
+ lib:{key:65,bpm:76,ch:[[0,[4,11,14]],[9,[7,12,16]],[5,[9,12,16]],[7,[5,11,14]]],
+  pno:'11 . . 14 . . . 7 | 12 . . . . 16 . . | 9 . . 12 . . . 16 | 14 . . . 11 . . .',
+  chip:'. . . . 23 . 19 . | 16 . . . . . . . | . . . . 21 . 24 . | 19 . . . 14 . . .'},
+ stad:{key:64,bpm:120,ch:[[0,[4,7,14]],[7,[11,14,19]],[9,[12,16,19]],[5,[9,12,16]]],
+  pno:'16 . . 14 . . 12 . | 11 . . . 14 . . . | 12 . . 16 . . 19 . | 21 . 19 . 16 . . .',
+  chip:'19 19 . 24 . 23 . 19 | 26 . 23 . 19 . . . | 24 24 . 28 . 26 . 24 | 21 . 24 . 19 . . .'},
+ hall:{key:67,bpm:104,ch:[[5,[9,12,16]],[7,[11,14,17]],[4,[7,11,14]],[9,[12,16,19]]],
+  pno:'12 . . . 9 . 16 . | 14 . . . 11 . . . | 11 . . . 7 . 14 . | 12 . . . . . 16 .',
+  chip:'21 . 16 . 12 . 16 . | 19 . 17 . 14 . . . | 19 . 14 . 11 . 14 . | 16 . . 19 . . . .'},
+ glass:{key:61,bpm:84,ch:[[9,[12,16,23]],[5,[9,16,19]],[0,[7,14,16]],[7,[11,14,21]]],
+  pno:'23 . . . 19 . . . | 16 . . . . . 12 . | 14 . . . 19 . . . | 21 . . . . . 11 .',
+  chip:'. . 28 . . . 24 . | . . 19 . . . . . | . . 26 . . . 23 . | . . 21 . . . . .'},
+ boss:{key:57,bpm:138,drive:1,ch:[[0,[3,7,12]],[8,[12,15,20]],[5,[8,12,17]],[7,[11,14,17]]],
+  pno:'12 . . . 15 . . . | 20 . . . 15 . . . | 17 . . . 12 . . . | 14 . . . 11 . . .',
+  chip:'24 . 19 . 22 . 19 15 | 20 . 15 . 20 . 24 . | 24 . 20 . 17 . 20 17 | 19 . 23 . 26 . 23 .'}
+};
+for(const k in SONGS)for(const t of ['pno','chip'])SONGS[k][t]=SONGS[k][t].split('|').map(b=>b.trim().split(' ').map(n=>n==='.'?null:+n));
+// which layers play in each four-bar part, so a tune starts calm and grows
+const PARTS=['p','pa','pab','cabd','cabd','pa','pcb','pabd'],PARTS_BOSS=['abd','cabd','cabd','pabd'];
+const hz=m=>440*2**((m-69)/12);
+let MU=null;
+function mkMusic(c){
+ const master=c.createGain(),echo=c.createDelay(1),fb=c.createGain(),lp=c.createBiquadFilter();
+ echo.delayTime.value=.38;fb.gain.value=.42;lp.type='lowpass';lp.frequency.value=1900;
+ echo.connect(lp).connect(fb).connect(echo);lp.connect(master);master.connect(c.destination);
+ const nb=c.createBuffer(1,c.sampleRate*.2|0,c.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ return{c,master,echo,nb,name:null,bus:null,step:0,nt:0};
+}
+function tone(m,type,f,t,v,len,att,wet){
+ const c=m.c,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;
+ g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+len);
+ o.connect(g);g.connect(m.bus.dry);if(wet)g.connect(m.bus.wet);o.start(t);o.stop(t+len+.02);
+}
+const piano=(m,n,t,v)=>{const f=hz(n);tone(m,'sine',f,t,v,2.2,.012,1);tone(m,'triangle',f*2,t,v*.16,.7,.006,1);tone(m,'sine',f*1.003,t,v*.4,2.6,.05,1)};
+function noise(m,t,v,len,hp){const c=m.c,s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();s.buffer=m.nb;f.type='highpass';f.frequency.value=hp;
+ g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+len);s.connect(f).connect(g).connect(m.bus.dry);s.start(t);s.stop(t+len)}
+function playStep(m,S,n,t){
+ const st=n%16,bar=(n>>4)%4,parts=S.drive?PARTS_BOSS:PARTS,P=parts[(n>>6)%parts.length],has=x=>P.includes(x);
+ const [bass,ct]=S.ch[bar],k=S.key,s16=60/S.bpm/4,e=st%2?null:st/2;
+ if(has('p')){
+  if(st===0){piano(m,k+bass-24,t,.05);ct.forEach((x,i)=>piano(m,k+x-12,t+.03*(i+1),.026))}
+  if(e!==null&&S.pno[bar][e]!==null)piano(m,k+S.pno[bar][e],t,.055);
+ }
+ if(has('a')&&(S.drive||st%2===0)){const a=[ct[0],ct[1],ct[2],ct[1]][(S.drive?st:e)%4];tone(m,'square',hz(k+a),t,.011,s16*1.6,.004,1)}
+ if(has('c')&&e!==null&&S.chip[bar][e]!==null){const f=hz(k+S.chip[bar][e]-(S.drive?0:12));tone(m,'square',f,t,.023,s16*3.2,.006,1);tone(m,'triangle',f,t,.03,s16*3.6,.006,0)}
+ if(has('b')&&(S.drive?st%2===0:st===0||st===6||st===10))tone(m,'triangle',hz(k+bass-24+(S.drive&&st%4===2?12:0)),t,.06,s16*(S.drive?1.6:3.4),.006,0);
+ if(has('d')){
+  if(st===0||st===8||(S.drive&&st%4===0)){const o=m.c.createOscillator(),g=m.c.createGain();o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(42,t+.1);g.gain.setValueAtTime(.09,t);g.gain.exponentialRampToValueAtTime(.0001,t+.14);o.connect(g).connect(m.bus.dry);o.start(t);o.stop(t+.15)}
+  if(st===4||st===12)noise(m,t,.022,.11,1500);
+  if(st%4===2)noise(m,t,.009,.04,6500);
+ }
+}
+function setSong(m,name,t){
+ if(m.bus){const b=m.bus;for(const g of [b.dry,b.wet]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.25)}setTimeout(()=>{b.dry.disconnect();b.wet.disconnect()},2500)}
+ const dry=m.c.createGain(),wet=m.c.createGain();wet.gain.value=.4;dry.connect(m.master);wet.connect(m.echo);
+ m.bus={dry,wet};m.name=name;m.step=0;m.nt=t+.15;
+}
+function musicTick(){
+ if(!AC||AC.state!=='running')return;
+ MU=MU||mkMusic(AC);const t=AC.currentTime;
+ MU.master.gain.setTargetAtTime(G.muted?0:G.mode==='pause'||G.mode==='card'?.45:1,t,.08);
+ const want=!L?'title':boss&&!boss.dead?'boss':L.theme.k;
+ if(want!==MU.name)setSong(MU,want,t);
+ const S=SONGS[want],s16=60/S.bpm/4;if(MU.nt<t)MU.nt=t+.05;
+ while(MU.nt<t+.25){if(!G.muted)playStep(MU,S,MU.step,MU.nt);MU.step++;MU.nt+=s16}
+}
+setInterval(musicTick,60);
 
 /* ---------- physics ---------- */
 function tile(tx,ty){if(tx<0||tx>=L.w)return'#';if(ty<0||ty>=ROWS)return'.';return L.g[ty][tx]}
@@ -454,17 +537,19 @@ function die(p){
  G.lives--;SFX.hurt();shake=10;p.pow=0;
  if(G.lives<=0){
   G.mode='over';
+  if(L.bossSeen){ov('<h2>Av!</h2><p>Han vakler allerede. Træk vejret, og prøv igen med fulde hjerter.</p>',[{t:'Prøv bossen igen',f:()=>{G.lives=G.duo?5:3;L.bossHp=0;toCheckpoint();G.mode='play'}},{t:'Titelskærm',alt:1,f:title}]);return}
   ov('<h2>Av!</h2><p>Det er okay at falde. Det vigtige er at rejse sig igen.</p>',[{t:'Prøv banen igen',f:()=>{G.lives=G.duo?5:3;loadLevel(G.lvl);G.mode='play'}},{t:'Titelskærm',alt:1,f:title}]);
   return;
  }
  const o=PL.find(q=>q!==p);
  if(o&&o.y<VH-8){
   p.x=o.x;let y=o.y-20;if(solid(Math.floor((p.x+5)/T),Math.floor(y/T)))y=o.y;p.y=y;float(o.x-10,o.y-14,'Hjælp!','#3fd0c0');
- }else{
-  if(L.arena&&L.arena.on){L.arena.on=0;L.fill(L.arena.x0,L.arena.x0,0,9,'.');boss=null;nejs=[]}
-  p.x=cp.x;p.y=cp.y;if(o){o.x=cp.x+16;o.y=cp.y;o.vx=o.vy=0}camX=Math.max(0,p.x-VW/3);
- }
+ }else toCheckpoint();
  p.vx=p.vy=0;p.inv=100;
+}
+function toCheckpoint(){
+ if(L.arena&&L.arena.on){L.arena.on=0;L.fill(L.arena.x0,L.arena.x0,0,9,'.');boss=null;nejs=[];items=[]}
+ PL.forEach((q,i)=>{q.x=cp.x+i*16;q.y=cp.y;q.vx=q.vy=0;q.inv=100});camX=Math.max(0,cp.x-VW/3);
 }
 function bump(tx,ty){
  const c=L.g[ty][tx];
@@ -485,10 +570,10 @@ function shoot(p){
  p.cool=16;SFX.shout();waves.push({x:p.x+(p.face>0?p.w:-6),y:p.y+3,w:8,h:10,vx:p.face*4.2,life:45,r:2,c:p.id?'#3fd0c0':'#ff4fd8'});
 }
 function startBoss(){
- const a=L.arena;a.on=1;L.fill(a.x0,a.x0,0,9,'#');shake=12;SFX.boss();
+ const a=L.arena;a.on=1;L.bossSeen=1;if(!L.bossHp)G.lives=Math.max(G.lives,G.duo?5:3);L.fill(a.x0,a.x0,0,9,'#');shake=12;SFX.boss();
  for(const p of PL)if(p.x<(a.x0+1)*T){p.x=(a.x0+2)*T;p.y=8*T;p.vx=p.vy=0}
- boss={x:a.bx*T,y:4*T,w:28,h:36,vx:0,vy:0,hp:G.duo?10:8,max:G.duo?10:8,inv:0,t:0,dir:-1,act:0,talk:B_LINES[0],talkT:160,dead:0};
- toast(`Hr. Status Quo: "Sådan har vi altid gjort!" Hop ned oven på hans hat for at slå ham (${boss.max} slag), eller råb på ham, hvis du har stjernen.`,320);bossTold=0;
+ boss={x:a.bx*T,y:4*T,w:28,h:36,vx:0,vy:0,hp:L.bossHp||(G.duo?7:5),max:G.duo?7:5,inv:0,t:0,dir:-1,act:0,talk:B_LINES[0],talkT:160,dead:0};
+ toast(`Hr. Status Quo: "Sådan har vi altid gjort!" Hop ned oven på hans hat for at slå ham (${boss.hp} slag). Der falder også stjerner ned, så du kan råbe på ham.`,320);bossTold=0;
 }
 function stepPlayer(p){
  const I=IN[p.id],ax=(I.r?1:0)-(I.l?1:0);
@@ -583,7 +668,7 @@ function update(){if(L.t%10===0)syncShout();
 }
 function hitBoss(){
  const b=boss;if(b.inv>0||b.dead)return;
- b.hp--;b.inv=45;SFX.boss();shake=6;puff(b.x+14,b.y+10,'#c9ccd6',10);
+ b.hp--;b.inv=70;L.bossHp=b.hp;SFX.boss();shake=6;puff(b.x+14,b.y+10,'#c9ccd6',10);
  b.talk=b.hp>0?['Av! Det er ikke fair!','Hvem har lært jer det?','Det var bare for sjov!','Okay, okay...'][b.hp%4]:'Okay... jeg lytter.';b.talkT=120;
  if(b.hp<=0){b.dead=1;b.vy=-4;G.score+=5000}
 }
@@ -592,16 +677,17 @@ function updBoss(){
  if(b.dead){b.vy+=.15;b.y+=b.vy;b.x+=.3;if(L.t%6===0)puff(b.x+14,b.y+18,'#ffb3c1',3,1.5);
   b.deadT=(b.deadT||0)+1;if(b.deadT===160)win();return}
  const p=PL.reduce((a,q)=>Math.abs(q.x-b.x)<Math.abs(a.x-b.x)?q:a);
- const fast=b.hp<=b.max/2,sp=fast?1.15:.7;
+ const fast=b.hp<=b.max/2,sp=(fast?.85:.6)*(b.inv>0?.4:1);
  b.vy=Math.min(b.vy+.3,7);
- if(b.onGround){b.dir=p.x+5<b.x+14?-1:1;b.vx=b.dir*sp}
+ if(b.onGround){b.dir=p.x+5<b.x+14?-1:1;b.vx=b.t<120?0:b.dir*sp}
  move(b);
- const every=fast?80:120;
+ const every=fast?115:150;
+ if(b.t%240===45&&!items.some(i=>!i.got)&&PL.some(q=>!q.pow)){const m=(L.arena.x0+L.arena.x1)/2*T;items.push({x:p.x<m?p.x+50:p.x-60,y:8,w:10,h:10,vx:0,vy:0});SFX.power()}
+ b.warn=b.t%every>every-32;
  if(b.t%every===0){
   b.act++;
   if(b.act%3===0&&b.onGround){b.vy=-7.2;b.vx=b.dir*2}
-  else{const dx=p.x-(b.x+14);nejs.push({x:b.x+2,y:b.y+4,w:24,h:11,vx:Math.max(-3,Math.min(3,dx/45)),vy:-5.2});beep(300,.1,'square',.04,500);
-   if(fast&&b.act%2===0)nejs.push({x:b.x+2,y:b.y+4,w:24,h:11,vx:Math.max(-3,Math.min(3,dx/30))*-.6,vy:-6})}
+  else{const dx=p.x-(b.x+14);nejs.push({x:b.x+2,y:b.y+4,w:24,h:11,vx:Math.max(-3,Math.min(3,dx/45)),vy:-5.2});beep(300,.1,'square',.04,500);}
  }
  if(b.t%300===150){b.talk=B_LINES[(b.t/300|0)%B_LINES.length];b.talkT=130}
  if(b.onGround&&b.wasAir){shake=8;beep(90,.15,'square',.05)}b.wasAir=!b.onGround;
@@ -610,8 +696,8 @@ function updBoss(){
   for(const q of PL)if(!n.dead&&hit(q,n)){n.dead=1;hurt(q);if(G.mode!=='play')return}}
  nejs=nejs.filter(n=>!n.dead);
  for(const q of PL)if(boss&&hit(q,b)){
-  if(q.vy>.5&&q.y+q.h-b.y<12){hitBoss();q.vy=-7}
-  else if(b.inv<30){hurt(q);if(G.mode!=='play')return;if(!bossTold){bossTold=1;toast('Tip: Lad være at løbe ind i ham. Hop højt og land oven på hatten. Når han blinker, kan han ikke tage skade.',260)}}
+  if(q.vy>.5&&q.y+q.h-b.y<16){hitBoss();q.vy=-7;q.spr=1;q.inv=Math.max(q.inv,30)}
+  else if(b.inv<=0){hurt(q);if(G.mode!=='play')return;if(!bossTold){bossTold=1;toast('Tip: Lad være at løbe ind i ham. Hop højt og land oven på hatten. Når han blinker, kan han ikke tage skade.',260)}}
  }
 }
 function clearLevel(){
@@ -649,6 +735,7 @@ function bubble(txt,cx,y){
  ctx.fillRect(Math.round(cx)-2,y+12,4,3);ctx.fillStyle='#2a0f2e';ctx.textBaseline='top';ctx.fillText(txt,x+4,y+2);
 }
 function drawBoss(b,x,y){
+ if(b.warn&&!b.dead&&(b.t>>2)%2){ctx.fillStyle=OUT;ctx.fillRect(x+10,y-17,8,14);ctx.fillStyle='#ffe14d';ctx.fillRect(x+12,y-15,4,6);ctx.fillRect(x+12,y-7,4,2)}
  const fl=b.inv>0&&(b.inv>>2)%2,C=c=>fl?'#ffffff':c,leg=(b.t>>3)%2&&b.onGround?2:0;
  ctx.fillStyle=OUT;ctx.fillRect(x+6,y-1,16,12);ctx.fillRect(x+1,y+9,26,5);ctx.fillRect(x+3,y+12,22,13);ctx.fillRect(x,y+22,28,12);
  ctx.fillStyle=C('#1d1426');ctx.fillRect(x+7,y,14,10);ctx.fillRect(x+2,y+10,24,3);
