@@ -1,6 +1,6 @@
 # Vilja og glasloftet
 
-Et lille 2D-platformspil til mobil og computer. Vilja, alene eller sammen med søsteren Saga, løber, hopper og råber sig gennem seks baner og møder til sidst Hr. Status Quo.
+Et lille 2D-platformspil til mobil og computer. Vilja, alene eller sammen med søsteren Saga, løber, hopper og råber sig gennem otte baner om blandt andet videnskab, sport, kunst, aktivisme og politik og møder til sidst Hr. Status Quo.
 
 **Spil det her:** https://digiida.github.io/vilja-og-glasloftet/
 
